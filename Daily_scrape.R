@@ -34,17 +34,21 @@ rendered_html <- read_html(outer_html)
 
 b$close()
 
+nodes <- html_elements(rendered_html, "a")
+
 latest_report_url <- rendered_html |>
   html_elements("a") |>
+# latest_report_url <- nodes 
+ # foo <-      tibble(href=as.character(html_attr(nodes, "href"))) |> 
   (\(nodes) {
-    tibble(
-      link_text = str_squish(html_text2(nodes)),
-      href = as.character(html_attr(nodes, "href"))
-    )
+  tibble(
+  link_text = str_squish(html_text2(nodes)),
+  href = as.character(html_attr(nodes, "href"))
+  )
   })() |>
   filter(
     !is.na(href),
-    str_detect(str_to_lower(href), "houston-pollen-mold-count")
+    str_detect(str_to_lower(href), "houston-pollen-mold")
   ) |>
   mutate(full_url = xml2::url_absolute(href, url_base)) |>
   slice(1) |>
