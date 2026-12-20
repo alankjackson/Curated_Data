@@ -1,0 +1,64 @@
+---
+title: "Get Electricity distribution provider polygons"
+author: "Alan Jackson"
+format: html
+---
+
+##    Get polygons
+
+```{r}
+#| echo: false
+#| warning: false
+
+library(tidyverse)
+library(arcgislayers)
+library(sf)
+
+url <- "https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/MUNI/FeatureServer/320"
+url2 <- "https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/IOU/FeatureServer/300"
+url3 <- "https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/COOP_DIST/FeatureServer/310"
+
+savepath <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/ERCOT_Service_Areas/"
+
+```
+
+
+###   Read in and save
+
+```{r}
+#| echo: false
+#| warning: false
+
+#     Municipal  areas
+layer <- arc_open(url)
+service_areas1 <- arc_select(layer)
+
+# Save locally if needed
+
+st_write(service_areas1, paste0(savepath, "service_areas_muni.geojson"))
+
+#     Investor owned companies
+layer <- arc_open(url2)
+service_areas2 <- arc_select(layer)
+
+# Save locally if needed
+
+st_write(service_areas2, paste0(savepath, "service_areas_IOU.geojson"))
+
+#     Co-ops 
+layer <- arc_open(url3)
+service_areas3 <- arc_select(layer)
+
+# Save locally if needed
+
+st_write(service_areas3, paste0(savepath, "service_areas_Coops.geojson"))
+
+# combine and save
+
+service_areas <- bind_rows(service_areas1, service_areas2)
+service_areas <- bind_rows(service_areas, service_areas3)
+
+saveRDS(service_areas, paste0(savepath, "service_areas.rds"))
+
+
+```
