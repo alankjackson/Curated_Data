@@ -1,0 +1,104 @@
+---
+title: "Get Camp Allen Polygons"
+author: "Alan Jackson"
+format: html
+---
+
+```{r setup}
+#| echo: false
+
+library(tidyverse)
+library(sf)
+
+GoogleCRS <- 4326
+
+path1 <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/Grimes_county/"
+path2 <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/Waller_county/"
+savepath <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/Camp_Allen/"
+
+```
+
+```{r}
+#| echo: false
+#| warning: false
+
+###############   Grimes county
+
+#     Read shape file
+Grimes <- st_read(paste0(path1, "stratmap26-landparcels_48185_lp/shp/stratmap-2026-land-parcels-grimes_48185.shp"))
+#     Transform to Google CRS geographic coordinates
+Grimes <- st_transform(Grimes, crs = GoogleCRS)
+#     Select out the desired plats (but not 25265)
+Camp_Allen <- Grimes %>%
+  filter(PROP_ID %in% c("70459", "53620", "14905", "14901", "14896")) |> 
+  select(PROP_ID, OWNER_NAME, LEGAL_AREA)
+
+plot(Camp_Allen)
+
+ggplot() +
+  ggspatial::annotation_map_tile(type = "osm", zoomin = 0) + # Fetches OSM tiles
+  geom_sf(data=Camp_Allen, color="red",
+          fill = "steelblue", alpha = 0.2) 
+
+###########   Waller county
+
+#     Read shape file
+Waller <- st_read(paste0(path2, "stratmap26-landparcels_48473_lp/shp/stratmap-2026-land-parcels-waller_48473.shp"))
+#     Transform to Google CRS geographic coordinates
+Waller <- st_transform(Waller, crs = GoogleCRS)
+#     Select out the desired plats (but not 25265)
+Camp_Allen2 <- Waller %>%
+  filter(MAIL_ZIP == "77002") |> 
+  filter(str_detect(MAIL_ADDR, "ALLEN")) |> 
+  select(PROP_ID, OWNER_NAME, LEGAL_AREA)
+
+plot(Camp_Allen2)
+
+ggplot() +
+  ggspatial::annotation_map_tile(type = "osm", zoomin = 0) + # Fetches OSM tiles
+  geom_sf(data=Camp_Allen2, color="red",
+          fill = "steelblue", alpha = 0.2) 
+
+##      Combine
+
+Camp_Allen <- bind_rows(Camp_Allen, Camp_Allen2)
+
+ggplot() +
+  ggspatial::annotation_map_tile(type = "osm", zoomin = 0) + # Fetches OSM tiles
+  geom_sf(data=Camp_Allen, color="red",
+          fill = "steelblue", alpha = 0.2) 
+
+```
+
+##    Combine into one polygon
+
+```{r}
+#| echo: false
+#| warning: false
+
+Camp_Allen_poly <- Camp_Allen |> 
+  st_geometry() |> 
+  st_make_valid() |>
+  st_buffer(0.0003) |> # Adjust distance to match your CRS units (e.g., meters vs. degrees)
+  st_union() |>
+  st_collection_extract("POLYGON") |> # Drops any stray lines/points if present
+  st_cast("POLYGON")
+
+ggplot() +
+  ggspatial::annotation_map_tile(type = "osm", zoomin = 0) + # Fetches OSM tiles
+  geom_sf(data=Camp_Allen_poly, color="red",
+          fill = "steelblue", alpha = 0.2) 
+
+
+saveRDS(Camp_Allen_poly, paste0(savepath, "CampAllenPoly.rds"))
+
+```
+
+
+
+
+
+
+
+
+
