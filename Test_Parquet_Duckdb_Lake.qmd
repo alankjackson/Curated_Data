@@ -1,0 +1,146 @@
+---
+title: "Test parquet, duckdb, and duck lake"
+author: "Alan Jackson"
+format: html
+---
+
+##    Test using parquet, duckdb, and duck lake
+
+How is disk space affected?
+How is coding affected?
+Is it potentially useful?
+
+Look at
+
+1. Plain data frames
+2. Data frames with coordinate data
+3. Raster data
+
+```{r}
+#| echo: false
+#| warning: false
+
+library(tidyverse)
+library(duckplyr)
+library(sf)
+library(sfarrow)
+
+
+```
+
+###   Test parquet with pollen file
+
+
+```{r}
+#| echo: false
+#| warning: false
+
+inpath <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/PollenAndMold/raw/"
+infile <- "Details_2026-12-24.rds"
+
+foo <- readRDS(paste0(inpath, infile))
+RDS_size <- file.size(paste0(inpath, infile))
+
+foo |> write_parquet("TestPollen.parquet")
+Parquet_size <- file.size("TestPollen.parquet")
+
+foo |> write_parquet("TestPollen.parquet", 
+                     compression="zstd", 
+                     compression_level = 5)
+Parquet_size2 <- file.size("TestPollen.parquet")
+
+#   PLot file size vs compression
+
+df <- tibble(Level=numeric(), Size=numeric())
+for (level in 1:20) {
+  foo |> write_parquet("Eraseme.parquet", 
+                       compression="zstd", 
+                       compression_level = level)
+  Eraseme <- file.size("Eraseme.parquet")
+  df <- df |> 
+    add_row(Level=level, Size=Eraseme)
+}
+
+df |> gt::gt()
+
+```
+
+Hmmm... looks like the default is good enough.
+
+
+##    Test with a small file
+
+| Filetype | Size in Bytes |
+| :--- | :--- |
+| RDS file | `r RDS_size` |
+|Parquet file | `r Parquet_size` |
+|Parquet zstd | `r Parquet_size2` |
+
+
+###   Test parquet with HCAD file
+
+
+```{r}
+#| echo: false
+#| warning: false
+
+inpath <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/HCAD/"
+infile <- "Values_2005.rds"
+
+foo <- readRDS(paste0(inpath, infile))
+RDS_size <- file.size(paste0(inpath, infile))
+
+foo |> write_parquet("TestHCAD.parquet")
+Parquet_size <- file.size("TestHCAD.parquet")
+
+foo |> write_parquet("TestHCADzip.parquet", 
+                     compression="zstd",
+                     compression_level = 3)
+Parquet_size2 <- file.size("TestHCADzip.parquet")
+
+```
+
+
+##    Test with a large file
+
+| Filetype | Size in Bytes |
+| :--- | :--- |
+| RDS file | `r RDS_size` |
+|Parquet file | `r Parquet_size` |
+|Parquet zstd | `r Parquet_size2` |
+
+##    Now for sf files
+
+Let's use the 311 data
+
+```{r}
+#| echo: false
+#| warning: false
+
+Hou311 <- readRDS()
+inpath <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/311Data/"
+infile <- "2022_2025.rds"
+
+foo <- readRDS(paste0(inpath, infile))
+RDS_size <- file.size(paste0(inpath, infile))
+
+foo |> write_parquet("Test311.parquet")
+Parquet_size <- file.size("Test311.parquet")
+
+foo |> write_parquet("Test311zip.parquet", 
+                     compression="zstd",
+                     compression_level = 3)
+Parquet_size2 <- file.size("Test311zip.parquet")
+
+
+```
+
+
+
+
+
+
+
+
+
+
