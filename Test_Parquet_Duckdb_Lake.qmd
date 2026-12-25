@@ -22,6 +22,7 @@ Look at
 
 library(tidyverse)
 library(duckplyr)
+library(arrow)
 library(sf)
 library(sfarrow)
 
@@ -117,17 +118,16 @@ Let's use the 311 data
 #| echo: false
 #| warning: false
 
-Hou311 <- readRDS()
 inpath <- "/home/ajackson/Dropbox/Rprojects/Curated_Data_Files/311Data/"
 infile <- "2022_2025.rds"
 
 foo <- readRDS(paste0(inpath, infile))
 RDS_size <- file.size(paste0(inpath, infile))
 
-foo |> write_parquet("Test311.parquet")
+foo |> st_write_parquet("Test311.parquet")
 Parquet_size <- file.size("Test311.parquet")
 
-foo |> write_parquet("Test311zip.parquet", 
+foo |> st_write_parquet("Test311zip.parquet", 
                      compression="zstd",
                      compression_level = 3)
 Parquet_size2 <- file.size("Test311zip.parquet")
@@ -135,10 +135,15 @@ Parquet_size2 <- file.size("Test311zip.parquet")
 
 ```
 
+##    Test with a large sf file
 
+| Filetype | Size in Bytes |
+| :--- | :--- |
+| RDS file | `r RDS_size` |
+|Parquet file | `r Parquet_size` |
+|Parquet zstd | `r Parquet_size2` |
 
-
-
+It looks like Parquet is even better for sf files than regular files.
 
 
 
